@@ -371,10 +371,45 @@ runs:
           ACTIVE_VERSION="$active"
         }
 
+        # `sf agent publish` and `sf agent validate` look for a bundle only in the
+        # default package directory. Prints the package directory holding the given
+        # file when that is another one, nothing otherwise.
+        other_package_dir() {
+          [[ -f sfdx-project.json ]] || return 0
+          jq -r --arg file "${1#./}" '
+            [.packageDirectories[]?
+              | {path: (.path | sub("^\\./"; "") | rtrimstr("/")), default: (.default == true)}
+              | select(.path as $dir | $file | startswith($dir + "/"))]
+            | sort_by(.path | length) | last // empty
+            | select(.default | not) | .path' sfdx-project.json 2>/dev/null || true
+        }
+
+        # Runs a command with the package directory of the bundle file $1 as the
+        # default one, and puts sfdx-project.json back afterwards.
+        project_backup="$(mktemp)"
+        trap 'if [[ -s "$project_backup" ]]; then cp "$project_backup" sfdx-project.json; fi' EXIT
+        with_bundle_package() {
+          local dir rc=0
+          dir="$(other_package_dir "$1")"; shift
+          if [[ -z "$dir" ]]; then
+            "$@" || rc=$?
+            return $rc
+          fi
+          cp sfdx-project.json "$project_backup"
+          jq --arg dir "$dir" '.packageDirectories |= map(
+              if (.path | sub("^\\./"; "") | rtrimstr("/")) == $dir then .default = true else del(.default) end)' \
+            "$project_backup" > sfdx-project.json
+          "$@" || rc=$?
+          cp "$project_backup" sfdx-project.json
+          : > "$project_backup"
+          return $rc
+        }
+
         for name in ${drafts[@]+"${drafts[@]}"}; do
+          script="$(find_sources -path "*/aiAuthoringBundles/$name/$name.agent" | head -n1)"
           if [[ "$DRY_RUN" == "true" ]]; then
             echo "▶️ Validating the Agent Script of $name..."
-            result=$(sf agent validate authoring-bundle --api-name "$name" --json ${org_args[@]+"${org_args[@]}"} 2>/dev/null | extract_json)
+            result=$(with_bundle_package "$script" sf agent validate authoring-bundle --api-name "$name" --json ${org_args[@]+"${org_args[@]}"} 2>/dev/null | extract_json)
             if echo "$result" | jq -e '.result.success == true' >/dev/null 2>&1; then
               echo "✅ $name: Agent Script compiles"
               rows+=("| \`$name\` | 🔍 Validated | - |")
@@ -386,7 +421,6 @@ runs:
             continue
           fi
 
-          script="$(find_sources -path "*/aiAuthoringBundles/$name/$name.agent" | head -n1)"
           ACTIVE_VERSION=""
           version=""
           if [[ -n "$script" ]] && script_unchanged "$name" "$script"; then
@@ -398,7 +432,7 @@ runs:
             echo "▶️ Publishing $name..."
             # --skip-retrieve: the compiled metadata isn't committed back, CI would
             # only download it into a workspace that is thrown away.
-            result=$(sf agent publish authoring-bundle --api-name "$name" --skip-retrieve --json ${org_args[@]+"${org_args[@]}"} 2>/dev/null | extract_json)
+            result=$(with_bundle_package "$script" sf agent publish authoring-bundle --api-name "$name" --skip-retrieve --json ${org_args[@]+"${org_args[@]}"} 2>/dev/null | extract_json)
             if ! echo "$result" | jq -e '.result.success == true' >/dev/null 2>&1; then
               report_cli_error "Publishing $name failed" "$result"
               rows+=("| \`$name\` | ❌ Failed | - |")

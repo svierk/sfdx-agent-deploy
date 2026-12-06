@@ -153,7 +153,7 @@ Agent tests are a test type of [SFDX Run Tests](https://github.com/svierk/sfdx-r
 | **Compiled agent** - `AiAgentDefinition` or `Bot` files, no draft bundle  | The version that is active in the org   | Activates the highest version in your source                                                    |
 | **Agent tests** - `AiEvaluationDefinition`, `AiTestingDefinition`         | All of them                             | Deploys them when all agents succeeded                                                          |
 
-An agent built with Agent Script can only be deployed as compiled metadata together with its bundle, including a `<target>`. A publish expects the bundle in the default package directory of `sfdx-project.json`.
+An agent built with Agent Script can only be deployed as compiled metadata together with its bundle, including a `<target>`. The Salesforce CLI looks for a bundle to publish or validate only in the default package directory of `sfdx-project.json`. For a bundle in another package directory - a sample agent in its own folder, for example - the action makes that directory the default for the publish and puts `sfdx-project.json` back afterwards.
 
 The action uses `--skip-retrieve` when publishing, as CI would only download the compiled metadata into a workspace that is thrown away.
 
