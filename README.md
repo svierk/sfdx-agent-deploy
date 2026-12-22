@@ -49,7 +49,7 @@ jobs:
 
       - name: Prepare Agents
         id: agents
-        uses: svierk/sfdx-agent-deploy@v1.1.0
+        uses: svierk/sfdx-agent-deploy@v1.1.1
         with:
           phase: prepare
           source-dir: force-app
@@ -63,7 +63,7 @@ jobs:
           target-org: awesome-org
 
       - name: Deploy Agents
-        uses: svierk/sfdx-agent-deploy@v1.1.0
+        uses: svierk/sfdx-agent-deploy@v1.1.1
         with:
           source-dir: force-app
           target-org: awesome-org
@@ -80,7 +80,7 @@ The following actions were also used in the example workflow to create the prere
 ```yaml
 - name: Prepare Agents
   id: agents
-  uses: svierk/sfdx-agent-deploy@v1.1.0
+  uses: svierk/sfdx-agent-deploy@v1.1.1
   with:
     phase: prepare
     target-org: ci
@@ -94,7 +94,7 @@ The following actions were also used in the example workflow to create the prere
     dry-run: true
 
 - name: Validate Agents
-  uses: svierk/sfdx-agent-deploy@v1.1.0
+  uses: svierk/sfdx-agent-deploy@v1.1.1
   with:
     target-org: ci
     dry-run: true
@@ -109,7 +109,7 @@ If the Salesforce project, the folder holding `sfdx-project.json`, is not at the
 ```yaml
 - name: Prepare Agents
   id: agents
-  uses: svierk/sfdx-agent-deploy@v1.1.0
+  uses: svierk/sfdx-agent-deploy@v1.1.1
   with:
     phase: prepare
     working-directory: projects/crm
@@ -124,7 +124,7 @@ If the Salesforce project, the folder holding `sfdx-project.json`, is not at the
     target-org: awesome-org
 
 - name: Deploy Agents
-  uses: svierk/sfdx-agent-deploy@v1.1.0
+  uses: svierk/sfdx-agent-deploy@v1.1.1
   with:
     working-directory: projects/crm
     target-org: awesome-org
@@ -138,7 +138,7 @@ Agent tests are a test type of [SFDX Run Tests](https://github.com/svierk/sfdx-r
 
 ```yaml
 - name: Run Agent Tests
-  uses: svierk/sfdx-run-tests@v1.5.0
+  uses: svierk/sfdx-run-tests@v1.6.0
   with:
     apex: false
     agent: true
